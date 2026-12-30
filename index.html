@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141119"><title>Spinly — Ma collection</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="tracks.js"></script><script defer src="app.js"></script></head>
+<body>
+<header><div class="brand"><i></i>Spinly</div>
+<nav><button id="library" data-icon="library">Collection</button><button id="add" data-icon="plus" aria-label="Ajouter un vinyle"></button></nav></header>
+<main>
+<section id="carousel" aria-label="Vinyles">
+<button id="back" class="arrow" data-icon="left" aria-label="Vinyle précédent"></button>
+<button id="sleeve" aria-label="Sortir le vinyle" aria-pressed="false">
+<span id="record"><span id="label"></span></span>
+<span id="cover"><span id="fallback"></span><img id="art" alt="" draggable="false"></span>
+</button>
+<button id="forward" class="arrow" data-icon="right" aria-label="Vinyle suivant"></button>
+</section>
+<div id="dots"></div>
+<div aria-live="polite"><h1 id="title"></h1><div id="meta"></div></div>
+<div class="actions"><button id="list" data-icon="list">Pistes</button><button id="about" data-icon="info">À propos</button></div>
+</main>
+<footer>
+<div class="current"><div id="thumb"></div><div class="text"><b id="song"></b><small id="artist"></small></div></div>
+<div class="controls">
+<div class="transport"><button id="shuffle" data-icon="shuffle" aria-label="Lecture aléatoire" aria-pressed="false"></button>
+<button id="prev" data-icon="prev" aria-label="Piste précédente"></button><button id="play" data-icon="play" aria-label="Lire"></button>
+<button id="next" data-icon="next" aria-label="Piste suivante"></button><button id="repeat" data-icon="repeat" aria-label="Répéter la piste" aria-pressed="false"></button></div>
+<div class="timeline"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position"><span id="duration">–:––</span></div>
+</div>
+<div class="sound"><button id="mute" data-icon="volume" aria-label="Couper ou rétablir le son"></button><input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume"></div>
+</footer>
+<dialog id="panel" aria-labelledby="heading"><div class="bar"><h2 id="heading"></h2><button id="close" data-icon="close" aria-label="Fermer"></button></div><div id="content"></div></dialog>
+<audio id="audio"></audio>
+</body></html>
