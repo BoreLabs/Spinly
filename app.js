@@ -23,7 +23,7 @@ const albums=[0,1].map(i=>({
 let db,index=0,pos=0,source='',page='',startX,ignore=false,lastWheel=0
 const files=new Map(),audio=$('audio'), panel=$('panel'),box=$('content')
 const album=()=>albums[index], key=(n=pos)=>album().id+':'+n
-const request=indexedDB.open('spinly',1)
+if(!window.cloud){const request=indexedDB.open('spinly',1)
 request.onupgradeneeded=()=>request.result.createObjectStore('library')
 request.onsuccess=()=>{
   db=request.result
@@ -36,7 +36,9 @@ request.onsuccess=()=>{
     c.continue()
   }
 }
-function save(entries){
+}
+function save(entries,photo){
+  if(window.cloud)return window.cloud.save(entries,photo)
   return new Promise((resolve,reject)=>{
     const tx=db.transaction('library','readwrite')
     tx.oncomplete=resolve
@@ -96,7 +98,7 @@ function current(){
 }
 function unload(){
   audio.pause();audio.removeAttribute('src');audio.load()
-  if(source)URL.revokeObjectURL(source)
+  if(source&&!window.cloud)URL.revokeObjectURL(source)
   source='';progress()
 }
 function eject(on){
@@ -143,6 +145,7 @@ function library(){
   show('Ma collection','library')
   albums.forEach((a,i)=>row(a.title,[a.artist,a.disc].filter(Boolean).join(' · '),()=>select(i),i===index?'check':'right',a.cover))
   button('Ajouter un vinyle',add)
+  window.cloud?.controls()
 }
 $('library').onclick=library
 $('about').onclick=()=>{
@@ -158,7 +161,7 @@ $('about').onclick=()=>{
 }
 function list(message=''){
   show(album().disc||'Pistes','list')
-  note(message||'Associez vos fichiers audio dans l’ordre des pistes. Ils restent dans ce navigateur.')
+  note(message||window.cloud&&'Importez vos fichiers dans l’ordre des pistes. Ils seront enregistrés sur votre Google Drive.'||'Associez vos fichiers audio dans l’ordre des pistes. Ils restent dans ce navigateur.')
   button('Importer des fichiers',()=>pick(0,true))
   album().tracks.forEach(([name,artist],n)=>{
     if(album().disc&&(n===0||n===(index?9:8)))note('Face '+(index?(n?'D':'C'):(n?'B':'A')))
@@ -182,7 +185,7 @@ function pick(n,multiple){
     if(items.length>a.tracks.length&&!(index===0&&items.length===34))return list('Sélectionnez les fichiers de ce disque ou les 34 titres depuis le premier disque.')
     const entries=items.map((f,i)=>[i>=18&&a.id==='vi0'?'vi1:'+(i-18):key(n+i),f])
     if(entries.some(([k])=>files.has(k))&&!confirm('Remplacer les fichiers déjà associés à ces pistes ?'))return
-    try{await save(entries)}catch{return list('Import impossible. Vérifiez le stockage disponible et les permissions du navigateur.')}
+    try{await save(entries)}catch(err){return list(window.cloud?err.message:'Import impossible. Vérifiez le stockage disponible et les permissions du navigateur.')}
     entries.forEach(([k,f])=>files.set(k,f))
     if(album()!==a)return
     unload();pos=n;current();eject(true)
@@ -201,6 +204,7 @@ function add(){
   <label>Pistes dans l’ordre de lecture<input required name="songs" type="file" multiple accept="audio/*"></label>
   <small>Enregistrement local sur cet appareil.</small>
   <button class="pill">Ajouter à ma collection</button></form>`
+  if(window.cloud)box.querySelector('small').textContent='Enregistrement privé dans Google Drive.'
   box.firstChild.onsubmit=async e=>{
     e.preventDefault()
     const form=e.target,data=new FormData(form),songs=data.getAll('songs'),photo=data.get('cover')
@@ -208,9 +212,9 @@ function add(){
     const a={id:crypto.randomUUID(),title:data.get('title'),artist:data.get('artist'),disc:'',year:data.get('year'),story:data.get('story'),cover:'',tracks:songs.map(f=>[f.name.replace(/\.[^.]+$/,''),data.get('artist')])}
     const entries=songs.map((f,i)=>[a.id+':'+i,f])
     try{
-      if(photo.size)a.cover=await new Promise((res,rej)=>{const reader=new FileReader();reader.onload=()=>res(reader.result);reader.onerror=rej;reader.readAsDataURL(photo)})
-      await save([['album:'+Date.now(),a],...entries])
-    }catch{form.querySelector('button').disabled=false;return alert('Enregistrement impossible. Vérifiez le stockage disponible.')}
+      if(!window.cloud&&photo.size)a.cover=await new Promise((res,rej)=>{const reader=new FileReader();reader.onload=()=>res(reader.result);reader.onerror=rej;reader.readAsDataURL(photo)})
+      await save([['album:'+Date.now(),a],...entries],photo)
+    }catch(err){form.querySelector('button').disabled=false;return alert(window.cloud?err.message:'Enregistrement impossible. Vérifiez le stockage disponible.')}
     entries.forEach(([k,f])=>files.set(k,f))
     albums.push(a);select(albums.length-1)
   }
@@ -220,11 +224,11 @@ function available(){return album().tracks.map((_,n)=>n).filter(n=>files.has(key
 function play(n){
   if(!files.has(key(n)))return list()
   panel.close();unload();pos=n;current();eject(true)
-  source=URL.createObjectURL(files.get(key()))
+  source=window.cloud?files.get(key()):URL.createObjectURL(files.get(key()))
   audio.src=source;resume()
 }
 function resume(){
-  audio.play().catch(e=>{if(e.name!=='AbortError')list('Lecture impossible. Essayez un fichier MP3 compatible.')})
+  audio.play().catch(e=>{if(e.name!=='AbortError')list(window.cloud?'Lecture impossible. Actualise la collection pour vérifier ta session et la présence du fichier dans Drive.':'Lecture impossible. Essayez un fichier MP3 compatible.')})
 }
 function toggle(){
   if(!audio.paused)return audio.pause()
@@ -276,5 +280,5 @@ audio.onvolumechange=()=>{
   $('volume').value=v;$('volume').style.setProperty('--value',v+'%')
 }
 audio.volume=.8
-draw()
-
+if(window.cloud)window.cloud.start()
+else draw()

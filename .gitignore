@@ -1,0 +1,13 @@
+node_modules/
+.wrangler/
+.dev.vars*
+.env*
+dist/
+*.mp3
+*.flac
+*.m4a
+*.wav
+*.ogg
+*.pem
+client_secret*.json
+credentials*.json
