@@ -14,12 +14,6 @@ function icon(name){
   return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="${['play','pause','prev','next'].includes(name)?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`
 }
 document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)))
-const cover='https://www.gtavi-thealbum.com/cdn/shop/files/album-artwork.jpg?v=1788512880&width=1500'
-const albums=[0,1].map(i=>({
-  id:'vi'+i,title:'Grand Theft Auto VI: The Album',artist:'Artistes variés',year:'2026',
-  cover,disc:'Disque '+(i+1),tracks:i?tracks.slice(18):tracks.slice(0,18),
-  story:'Pour raconter Vice City et le reste de Leonida, Rockstar Games et Atlantic Records ont réuni 34 morceaux originaux sur deux vinyles. Le premier s’ouvre sur la rencontre de Justice et Michael McDonald. Le second passe de Cardi B à Rose Gray avant de rejoindre le jazz de Stanley Clarke, Yussef Dayes et Robert Glasper sur « Overtown Lights ».'
-}))
 let db,index=0,pos=0,source='',page='',startX,ignore=false,lastWheel=0
 const files=new Map(),audio=$('audio'), panel=$('panel'),box=$('content')
 const album=()=>albums[index], key=(n=pos)=>album().id+':'+n
@@ -103,12 +97,13 @@ function unload(){
 }
 function eject(on){
   $('sleeve').ariaPressed=String(on)
-  $('sleeve').ariaLabel=on?'Ranger le vinyle':'Sortir le vinyle'
+  $('sleeve').ariaLabel=on?'Agrandir les inscriptions':'Sortir le vinyle'
+  $('hint').hidden=!on||onDeck()
 }
 function select(i){
   if(panel.open)panel.close()
   if(i===index)return
-  unload();eject(false)
+  leaveDeck();unload();eject(false)
   const dir=i>index?1:-1
   index=(i+albums.length)%albums.length
   pos=0;draw()
@@ -124,22 +119,20 @@ $('carousel').onpointerup=e=>{
   startX=null
 }
 window.addEventListener('wheel',e=>{
-  if(panel.open||(document.body.scrollHeight>innerHeight+12&&!$('carousel').contains(e.target)))return
+  if($('zoom').open||panel.open||(document.body.scrollHeight>innerHeight+12&&!$('carousel').contains(e.target)))return
   const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
   if(Math.abs(delta)>6&&Date.now()-lastWheel>520){lastWheel=Date.now();select(index+Math.sign(delta))}
 })
 document.onkeydown=e=>{
-  if(panel.open||e.target.tagName==='INPUT')return
+  if($('zoom').open||panel.open||e.target.tagName==='INPUT')return
   if(e.key==='ArrowRight')select(index+1)
   if(e.key==='ArrowLeft')select(index-1)
   if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle()}
 }
 $('sleeve').onclick=()=>{
   if(ignore){ignore=false;return}
-  const out=$('sleeve').ariaPressed!=='true'
-  eject(out)
-  if(!out)audio.pause()
-  else if(available().length)toggle()
+  if($('sleeve').ariaPressed==='true')inspectRecord(album())
+  else eject(true)
 }
 function library(){
   show('Ma collection','library')
@@ -152,11 +145,16 @@ $('about').onclick=()=>{
   const a=album()
   show('À propos','about')
   note(a.title+' — '+a.artist)
-  note(a.disc?'20 novembre 2026 · Atlantic Records · 2 vinyles':a.year)
+  note([a.date||a.year,a.imprint,a.disc].filter(Boolean).join(' · '))
   note(a.story||'Aucune description.')
-  if(a.disc){
-    note(index?'Disque 2 · Faces C et D · 16 pistes':'Disque 1 · Faces A et B · 18 pistes')
-    box.insertAdjacentHTML('beforeend','<a href="https://www.gtavi-thealbum.com/" target="_blank" rel="noopener">Site officiel de l’album ↗</a>')
+  if(a.link?.startsWith('https://')){
+    const link=document.createElement('a')
+    link.href=a.link;link.target='_blank';link.rel='noopener';link.textContent='Voir l’édition ↗'
+    box.append(link)
+  }
+  if(audio.paused){
+    note('Découvrir la platine sans fichier audio')
+    button('Aperçu silencieux',()=>{panel.close();previewDeck()})
   }
 }
 function list(message=''){
@@ -164,7 +162,7 @@ function list(message=''){
   note(message||window.cloud&&'Importez vos fichiers dans l’ordre des pistes. Ils seront enregistrés sur votre Google Drive.'||'Associez vos fichiers audio dans l’ordre des pistes. Ils restent dans ce navigateur.')
   button('Importer des fichiers',()=>pick(0,true))
   album().tracks.forEach(([name,artist],n)=>{
-    if(album().disc&&(n===0||n===(index?9:8)))note('Face '+(index?(n?'D':'C'):(n?'B':'A')))
+    if(album().faces?.[n])note('Face '+album().faces[n])
     const exists=files.has(key(n))
     const b=row(String(n+1).padStart(2,'0')+'   '+name,artist,()=>exists?play(n):pick(n,false),exists?'play':'plus')
     if(n===pos)b.classList.add('active')
@@ -253,11 +251,11 @@ function step(d,auto=false){
 $('next').onclick=()=>step(1)
 $('prev').onclick=()=>step(-1)
 $('play').onclick=toggle
-audio.onended=()=>step(1,true)
+audio.onended=()=>{leaveDeck();step(1,true)}
 audio.onplay=audio.onpause=()=>{
   $('play').innerHTML=icon(audio.paused?'play':'pause')
   $('play').ariaLabel=audio.paused?'Lire':'Pause'
-  document.body.classList.toggle('playing',!audio.paused)
+  syncDeck(!audio.paused)
 }
 for(const id of ['repeat','shuffle'])$(id).onclick=()=>{
   $(id).ariaPressed=String($(id).ariaPressed!=='true')
@@ -265,6 +263,7 @@ for(const id of ['repeat','shuffle'])$(id).onclick=()=>{
 }
 function time(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
 function progress(){
+  positionArm(audio.currentTime/audio.duration||0)
   $('elapsed').textContent=time(audio.currentTime||0)
   $('duration').textContent=isFinite(audio.duration)?time(audio.duration):'–:––'
   $('seek').value=audio.currentTime/audio.duration*1000||0

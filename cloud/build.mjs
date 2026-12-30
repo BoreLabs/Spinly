@@ -1,6 +1,6 @@
 import {mkdirSync,copyFileSync,readFileSync,writeFileSync} from 'node:fs'
 mkdirSync('dist',{recursive:true})
-for (const name of ['app.js','style.css','tracks.js']) copyFileSync(name,'dist/'+name)
+for (const name of ['app.js','style.css','tracks.js','catalogue.js','vinyl.js','vinyl.css']) copyFileSync(name,'dist/'+name)
 copyFileSync('cloud/client.js','dist/client.js')
 const html=readFileSync('index.html','utf8')
   .replace('<script defer src="app.js">','<script defer src="client.js"></script><script defer src="app.js">')

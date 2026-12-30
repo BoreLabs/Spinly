@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#141119"><title>Spinly — Ma collection</title>
 <link rel="stylesheet" href="style.css">
-<script defer src="tracks.js"></script><script defer src="app.js"></script></head>
+<script defer src="tracks.js"></script><script defer src="catalogue.js"></script><script defer src="vinyl.js"></script><script defer src="app.js"></script><link rel="stylesheet" href="vinyl.css"></head>
 <body>
 <header><div class="brand"><i></i>Spinly</div>
 <nav><button id="library" data-icon="library">Collection</button><button id="add" data-icon="plus" aria-label="Ajouter un vinyle"></button></nav></header>
@@ -11,12 +11,16 @@
 <section id="carousel" aria-label="Vinyles">
 <button id="back" class="arrow" data-icon="left" aria-label="Vinyle précédent"></button>
 <button id="sleeve" aria-label="Sortir le vinyle" aria-pressed="false">
+<span class="deck"><span class="mat"></span><span class="power"></span><span class="speed">33⅓</span><span class="maker">Spinly</span><span class="slider"></span></span>
 <span id="record"><span id="label"></span></span>
 <span id="cover"><span id="fallback"></span><img id="art" alt="" draggable="false"></span>
+<span class="arm"><span class="needle"></span></span>
 </button>
 <button id="forward" class="arrow" data-icon="right" aria-label="Vinyle suivant"></button>
 </section>
 <div id="dots"></div>
+<button hidden id="hint">Agrandir les inscriptions</button>
+<button hidden id="return">Retour à la pochette</button>
 <div aria-live="polite"><h1 id="title"></h1><div id="meta"></div></div>
 <div class="actions"><button id="list" data-icon="list">Pistes</button><button id="about" data-icon="info">À propos</button></div>
 </main>
@@ -31,5 +35,19 @@
 <div class="sound"><button id="mute" data-icon="volume" aria-label="Couper ou rétablir le son"></button><input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume"></div>
 </footer>
 <dialog id="panel" aria-labelledby="heading"><div class="bar"><h2 id="heading"></h2><button id="close" data-icon="close" aria-label="Fermer"></button></div><div id="content"></div></dialog>
+<dialog id="zoom" aria-label="Inscriptions du vinyle">
+<button id="reduce" aria-label="Fermer le zoom" data-icon="close"></button>
+<div id="macro">
+<div id="grooves"><div id="paper">
+<svg viewBox="0 0 360 360" aria-hidden="true">
+<defs><path id="arc" d="M 28,180 A 152,152 0 0 1 332,180"/></defs>
+<text><textPath id="arcName" href="#arc" startOffset="50%" text-anchor="middle"></textPath></text>
+</svg>
+<strong id="insArtist"></strong><span id="insTopic"></span>
+<span class="spindle"></span><div id="insText" aria-live="polite"></div><span id="serial"></span>
+</div></div></div>
+<div class="rotateControls"><button id="turnBack" data-icon="left" aria-label="Inscription précédente"></button><span id="count"></span><button id="turnNext" data-icon="right" aria-label="Inscription suivante"></button></div>
+<p>Fais tourner le disque pour lire la suite</p>
+</dialog>
 <audio id="audio"></audio>
 </body></html>

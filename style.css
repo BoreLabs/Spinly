@@ -26,9 +26,9 @@ main{text-align:center;margin:auto 0;padding:24px 0 34px}
 #art{position:absolute;width:100%;height:100%;object-fit:cover}
 #record{height:98%;top:1%;transform:translateX(51%);border-radius:50%;background:repeating-radial-gradient(circle,#0000 0 1px,#fff1 1.4px,#0007 2.3px,transparent 3px),conic-gradient(#101015,#393640 37deg,#121116 57deg,#060509 92deg,#16151b 121deg,#46414b 146deg,#131118 168deg,#07070a 223deg,#474451 300deg,#101015);box-shadow:inset 0 0 0 2px #565058,inset 0 0 0 6px #101016;display:grid;place-items:center}
 #record:before{content:"";position:absolute;inset:6%;border:2px solid #0006;border-radius:50%;box-shadow:inset 0 0 0 calc(var(--size)*.061) #ffffff05,inset 0 0 0 calc(var(--size)*.067) #0003}
-#label{width:33%;aspect-ratio:1;border-radius:50%;background:linear-gradient(#ff98b1,#ffa97d) center/cover;box-shadow:0 0 0 7px #141318;animation:rotate 9s linear infinite paused}
+#label{width:33%;aspect-ratio:1;border-radius:50%;background:linear-gradient(#ff98b1,#ffa97d) center/cover;box-shadow:0 0 0 7px #141318}
 #label:after{content:"";display:block;width:100%;height:100%;background:radial-gradient(circle,#221728 4%,#fff5 5%,transparent 6%)}
-.playing #label{animation-play-state:running}
+
 @keyframes rotate{to{transform:rotate(360deg)}}
 #sleeve[aria-pressed=true] #record{transform:translateX(73%)}
 #sleeve[aria-pressed=true] #cover{transform:translateX(-20%)}
@@ -71,7 +71,7 @@ a{color:var(--pink)}
 form,label{display:grid;gap:8px;min-width:0}
 form{gap:16px}
 form input,textarea{width:100%;min-width:0;border:1px solid var(--edge);border-radius:9px;padding:10px;background:#ffffff09;font:inherit;color:white}
-@media(hover:hover){button:hover{background:#ffffff1a}#play:hover,#add:hover,.pill:hover{transform:scale(1.05)}}
+@media(hover:hover){button:not(#sleeve):hover{background:#ffffff1a}#play:hover,#add:hover,.pill:hover{transform:scale(1.05)}}
 @media(max-width:760px){
 :root{--size:min(54vw,37svh)}
 header{height:76px;padding:0 5vw}
